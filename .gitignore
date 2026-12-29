@@ -1,0 +1,14 @@
+# Local builds and test output
+node_modules/
+__pycache__/
+.blender/
+*.blend1
+Astera.html
+.scenes/
+dist/
+*.log
+*.tmp
+*.save
+astera-save*.json
+Astera_*.json
+.DS_Store
