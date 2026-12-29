@@ -1,0 +1,11 @@
+let pickButton=t=>Array.from(document.querySelectorAll('#content button')).find(e=>e.textContent.includes(t));
+const moveTo=(o,dx,dy)=>{P.x=o.x+dx;P.y=o.y+dy;P.z=surface(P.x,P.y);P.air=P.vz=0;update(.012);camera();scenery();hero();spirits();sealEffect();render();drawHUD();console.log(P.x,P.y,choice?.name,task().title,S.xp,S.coins)};
+tap('start');tap('quests');push(pickButton('К цели'));assert.equal(task().t,kuro);
+moveTo(kuro,-1,-.38);assert.equal(choice.k,'kuro');interact();push(pickButton('Найти бубенчик'));assert.equal(catStage(),1);
+assert.equal(task().t,charm);moveTo(charm,.66,.19);assert.equal(choice.k,'charm');interact();assert.equal(catStage(),2);
+save();restore();loadGame();assert.equal(task().t,kuro);
+moveTo(kuro,-.96,-.171);assert.equal(choice.k,'kuro');interact();push(pickButton('Вернуть бубенчик'));$('skipScene').onclick();assert.equal(catStage(),3);assert.equal(S.xp,48);assert.equal(S.coins,45);
+moveTo(kuro,-.71,-.25);interact();push(pickButton('Погладить'));assert.equal(S.coins,45);assert.equal(catStage(),3);
+tap('forge');push(pickButton('Купить за 45'));assert.equal(S.coins,0);assert.equal(S.weapon,1);
+console.log('PASS cat, journal, track, save, return, one-time reward and purchase');
+clearTimeout(toastTimer);

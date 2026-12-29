@@ -1,0 +1,16 @@
+{
+  "name": "astera-hanami",
+  "version": "3.0.0",
+  "private": true,
+  "description": "Астера · Песнь ветра. Остров Ханами и девять историй.",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "python3 tests/run.py",
+    "blender": "python3 tools/make_blender.py"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "linkedom": "0.18.15"
+  },
+  "engines": { "node": ">=20" }
+}
