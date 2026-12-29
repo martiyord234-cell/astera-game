@@ -1,0 +1,34 @@
+name: Astera offline build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the game
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Rebuild the portable HTML and validate embedded assets
+        run: |
+          python3 build.py
+          python3 tests/validate.py
+          git diff --exit-code --quiet -- Astera.html
+      - name: Test camera paths at nine aspect ratios
+        run: |
+          cat tools/sim.js engine.js world.js grammar.js actors.js play.js story.js tests/trajectory.js > "$RUNNER_TEMP/astera-camera.cjs"
+          node "$RUNNER_TEMP/astera-camera.cjs" 844 390
+      - name: Package the offline game
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Astera
+          path: Astera.html
+          if-no-files-found: error
+          retention-days: 7
