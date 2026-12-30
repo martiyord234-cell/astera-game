@@ -107,7 +107,7 @@ function actorKael(p,a,t,pose={}){
  let talk=speak?(.27+.67*abs(sin(14.5*t)*cos(3*t))):0;
  placePart('smile','Smile',child(h,0,.16,-.126,0,0,0,.98-.21*talk,1,.377+1.92*talk));
  placePart('kaelSkirt','Coat',child(b,0,0,0,0,-.216*run-.238*bend+.051*sin(3*t),0,1,1,1-.28*bend));
- placePart('kaelScarf','Ribbon',child(b,0,0,.02*run,.14*sin(2.48*t),-.21*run+.085*sin(t*3.97),.06*cos(t*4)));
+ silk(b,t,run,0,.27*sin(t*1.34)+turn,.15*sin(t*3),-1,0,white,true);
  let hand=[];
  for(let s of [-1,1]){
     let stride=run*s*.467*sin(step);

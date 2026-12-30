@@ -83,6 +83,21 @@ function photoControls(){
  }
 }
 let bgm=.48,effectsVolume=.66;
+function readLook(){
+ try{
+    const v=Number(localStorage.getItem('astera.camera.sensitivity.v1'));
+    if(Number.isFinite(v)&&v>=.25&&v<=2.5)lookSensitivity=v
+ }catch(e){}
+}
+function changeLook(percent){
+ if(!Number.isFinite(+percent))return;
+ lookSensitivity=clamp(Math.round(+percent)/100,.25,2.5);
+ const n=round(100*lookSensitivity);
+ $('sensitivity').value=String(n);
+ $('sensitivityLevel').textContent=n+'%';
+ $('sensitivity').setAttribute('aria-valuetext',n+'%');
+ try{localStorage.setItem('astera.camera.sensitivity.v1',String(lookSensitivity))}catch(e){}
+}
 function readMix(){
  try{
    const data=JSON.parse(localStorage.getItem('astera.mix.v1'));
@@ -136,7 +151,7 @@ async function full(){
  }catch(e){toast('Для широкого экрана поверни телефон набок')}
 }
 function clearInput(){
- held={};heldAtk=false;rotating=null;contactId=null;joy={x:0,y:0,id:null};
+ held={};heldAtk=false;queuedStrike=false;rotating=null;contactId=null;joy={x:0,y:0,id:null};
  $('knob').style.transform='none'
 }
 function startGame(){
@@ -169,7 +184,7 @@ function bindUI(){
  $('start').onclick=startGame;
  $('forge').onclick=smith;
  $('handMark').innerHTML=icon('blade')+'Кузница';$('cashIcon').innerHTML=icon('coin');
- photoControls();readMix();syncSound();
+ photoControls();readLook();readMix();syncSound();
  $('walk').onclick=()=>{walk=!walk;$('walk').classList.toggle('active',walk);toast(walk?'Шаг':'Бег',860)};
  for(let [id,k] of [['help','help'],['quests','journal'],['mini','map'],['bag','bag'],['settings','pause'],['quest','journal']])$(id).onclick=()=>openPanel(k);
  $('close').onclick=closePanel;
@@ -205,7 +220,7 @@ function bindUI(){
     if(!rotating||rotating.id!==e.pointerId||paused)return;
     let x=e.clientX-rotating.x,y=e.clientY-rotating.y;
     rotating.delta+=abs(x)+abs(y);
-    yaw-=x*3.86/max(485,min(W,966));pitch=clamp(pitch+y*2.15/max(416,H),-.288,1.116);
+    yaw-=x*3.86*lookSensitivity/max(485,min(W,966));pitch=clamp(pitch+y*2.15*lookSensitivity/max(416,H),-.288,1.116);
     rotating.x=e.clientX;rotating.y=e.clientY;if(mode==="photo")photoDirty=true
  });
  for(let evt of ['pointerup','pointercancel','lostpointercapture'])addEventListener(evt,e=>{
@@ -298,7 +313,7 @@ function openPanel(k){
  if(k==='help'){
    title='Как играть';sig='help';
    html='<p>Веди Каэля к золотой метке. Если цель за спиной, стрелка у края экрана укажет направление. Нажми на мини-карту, чтобы проложить свой путь.</p>'+
-   row('walk','Движение','Слева джойстик. Слегка отклони его для ходьбы или нажми на человечка. Для поворота камеры проведи пальцем справа. В воде Каэль переходит на плавание.')+
+   row('walk','Движение','Слева джойстик. Слегка отклони его для ходьбы или нажми на человечка. Для поворота камеры проведи пальцем справа. Чувствительность меняется в меню паузы. В воде Каэль переходит на плавание.')+
    row('blade','Меч и магия','Удерживай меч для серии из трёх ударов. Голубая звезда выпускает волну ветра. Чтобы попасть, подойди к врагу на несколько шагов.')+
    row('roll','Кувырок','Уходи из красного круга, пока он заполняется. Кувырок даёт короткую неуязвимость. Уклонение от удара ускоряет заряд магии.')+
    row('coin','Опыт и кузница','За задания, победы и сундуки ты получаешь XP и монеты. Каждые 90 XP дают новый уровень, +8 здоровья и ещё 6,4% базового урона. Максимальный уровень — 15. Открой кузницу кнопкой с монетами и выбери меч. Помоги чёрному коту у кузницы, чтобы получить 45 монет на «Алый клён».')+
@@ -378,6 +393,8 @@ function openPanel(k){
  if(k==='pause'){
     title='Пауза';sig='pause';save();
     html='<p class="tag">'+(canSave?'ПРОГРЕСС СОХРАНЁН В БРАУЗЕРЕ':'ДЛЯ СОХРАНЕНИЯ СКАЧАЙ ФАЙЛ')+'</p>'+
+    '<div class="lookPanel"><div><label for="sensitivity">Чувствительность камеры</label><output id="sensitivityLevel" for="sensitivity">'+round(lookSensitivity*100)+'%</output></div>'+
+    '<div><input id="sensitivity" type="range" min="25" max="250" step="5" aria-label="Чувствительность камеры" value="'+round(lookSensitivity*100)+'"><button class="lookReset" id="resetLook" title="Вернуть 100%" aria-label="Вернуть чувствительность 100%">Сбросить</button></div></div>'+
     [['Музыка',bgm],['Эффекты',effectsVolume]].map(([label,gain],i)=>'<label class="soundrow">'+label+'<input id="mix'+i+'" type="range" min="0" max="100" step="1" value="'+round(gain*100)+'" aria-label="'+label+'"><output id="out'+i+'">'+round(gain*100)+'%</output></label>').join('')+
     flex(add(icon(sound?'sound':'mute')+(sound?'Выключить звук':'Включить звук'),()=>{toggleSound();openPanel('pause')}),add(icon('cam')+'Фоторежим',startPhoto))+
     '<p style="margin:15px 0 -7px">Качество графики</p>'+flex(...['Лёгкое','Среднее','Высокое'].map((name,i)=>add(name,()=>{quality=i;perfTier=2;resize();lastShadow=-10;save();openPanel('pause')},'tile '+(i===quality?'sel':''))))+
@@ -436,6 +453,8 @@ function openPanel(k){
  content.querySelectorAll('button[data-do]').forEach(o=>o.onclick=act[+o.dataset.do]);
  content.scrollTop=(!first&&dialog===k)?last:0;dialog=k;
  if(k==='pause'){
+    $('sensitivity').oninput=e=>changeLook(e.target.value);
+    $('resetLook').onclick=()=>changeLook(100);
     for(let i=0;i<2;i++)$('mix'+i).oninput=e=>{
        const v=clamp(+e.target.value/100);
        if(i)effectsVolume=v;else bgm=v;

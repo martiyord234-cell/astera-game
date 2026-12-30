@@ -1,5 +1,6 @@
+let lookSensitivity=1;
 let yaw=0,pitch=.157,zoom=4.24,shake=0;
-const P={x:0,y:-49,z:0,a:.49,hp:100,energy:100,air:0,vz:0,run:0,stride:0,rolling:0,swing:0,skill:0,blink:0,chain:0,ifr:0,rollCd:0,cool:0,buff:0,shield:0,swim:false};
+const P={x:0,y:-49,z:0,a:.49,hp:100,energy:100,air:0,vz:0,run:0,stride:0,rolling:0,swing:0,linked:false,follow:false,weft:0,skill:0,blink:0,chain:0,ifr:0,rollCd:0,cool:0,buff:0,shield:0,swim:false};
 const home={x:0,y:-49},road=[[0,-91],[-8,-71],[0,-49],[1.3,-37],[-.8,-28],[0,-12],[0,9],[4,16],[3,29],[0,45],[3,64],[-10,89]];
 const bossHomes=[{x:-59,y:24,z:4.7},{x:58,y:43,z:9.1}],paths=[road,[[0,11],[-12,14],[-22,19],[-39,15],[-59,24],[-68,42],[-41,61],[0,45]],[[3,29],[17,33],[33,29],[49,40],[58,43],[73,27],[70,10]], [[-1,-21],[-15,-24],[-30,-33],[-49,-27],[-50,-10],[-52,13],[-59,24]],[[0,-13],[21,-16],[48,-25],[61,-9],[59,10],[58,43]]];
 const camps=[{x:-3.2,y:-29.6},{x:-39,y:17},{x:39,y:26},{x:5,y:49},{x:55,y:-29}],altars=[{x:-3.4,y:-21.3,name:'Деревня Ханами'},{x:-39,y:11.2,name:'Лисья роща'},{x:34,y:33,name:'Громовой перевал'},{x:-3,y:62,name:'Озеро звёзд'}];

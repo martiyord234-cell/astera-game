@@ -98,6 +98,7 @@ def surfaceKind(n,c):
     c=c[:6]
     if c in ('f6c268','eaa848','ffcd68','d79848','e5a450','ffd594','ffcb77','bc763c','e5f1fc','a9a9bb','b98143','a57a48','dca657','e9bd7a','464158','b79664'):return 3
     if n in ('Dawnglass','Maple','Dawnstar','Tide','Gauntlet','Raiken','LuckyCharm'):return 3
+    if n in ('SilkLink','SilkEnd') and c not in ('ffc65a','ffd780'):return 4
     if n in ('Jacket','Coat','Thigh','Arm1','Arm-1','Glove','Boot','Ribbon'):
         if c in ('74f4ff','ffcead','1ac5de'):return 10
         if n in ('Boot','Glove') or c in ('a75e37','442541','774038','ae5539'):return 7
@@ -132,13 +133,19 @@ def visibility(me,name):
         return round(255*(1-.79*loss/count))
     return at
 
+# Preserve smooth irises, but give hair, armour and spirit silhouettes real planar facets.
+facetedCast={'Jacket','Coat','Thigh','Glove','Boot','Arm1','Arm-1','Kitsura','Tail',
+             'Raiken','Gauntlet','Imp','Kuro','KuroHead','KuroTail','Wing','Corona','LumaCoat','LumaFace'}
 def finish(name,loc=(0,0,0),parent=None):
     me=bpy.data.meshes.new(name)
     me.from_pydata(vs,[],fs)
     colors=list(dict.fromkeys(ms))
     for c in colors:me.materials.append(mat(c))
     for i,p in enumerate(me.polygons):
-        p.use_smooth=sm[i]
+        c=ms[i][:6]
+        is_cast=name in facetedCast or name in ('Head','HeadStory')
+        is_eye=c in ('11244a','137da5','ffdd64','f7a533','191837','135088','26adaf','fff9f9','ffffff','74f4ff','71fff7','1d2142')
+        p.use_smooth=sm[i] and (not is_cast or is_eye)
         p.material_index=colors.index(ms[i])
     me.update();me.calc_loop_triangles()
     ob=bpy.data.objects.new(name,me);meshes[name]=ob;col.objects.link(ob)
@@ -169,7 +176,7 @@ start()
 navy='192442';dark='182035';ink='17152f';ind='334975';sea='148eaa';ice='74f4ffee';cyan='1ac5de';gold='f6c268';shadow='a75e37';cloud='fff5dc';silver='e5f1fc';red='e5393b';ember='ff7833';skin='ffcead'
 group('01  •  Kael  /  Windblade')
 hero=empty("Kael",(0,0,0))
-body(0,0,[(-.095,.157,.115),(.055,.145,.093),(.23,.184,.122),(.37,.224,.119),(.425,.175,.101),(.46,.065,.074)],navy,16)
+body(0,0,[(-.095,.157,.115),(.055,.145,.093),(.23,.184,.122),(.37,.224,.119),(.425,.175,.101),(.46,.065,.074)],navy,10)
 body(0,0,[(.406,.082,.08),(.613,.063,.071)],skin)
 for i in [-1,1]:
     def sym(points,c):patch([(x*i,y,z) for x,y,z in points],c)
@@ -182,8 +189,8 @@ for z in [0,.064]:body(0,0,[(z,.17,.121),(z+.012,.17,.121)],gold)
 for i in [-1,1]:
     egg((0,.121*i,.034),(.063,.02,.067),gold,4,2,False)
     egg((0,.134*i,.036),(.031,.019,.041),cyan,4,2,False)
-body(0,0,[(.369,.162,.13),(.416,.189,.157),(.49,.141,.133),(.52,.117,.11)],red,16)
-body(0,0,[(.401,.185,.166),(.411,.189,.165)],ember,16)
+body(0,0,[(.369,.162,.13),(.416,.189,.157),(.49,.141,.133),(.52,.117,.11)],red,12)
+body(0,0,[(.401,.185,.166),(.411,.189,.165)],ember,12)
 egg((-.13,-.119,.439),(.08,.078,.073),red)
 # Silk collar, embroidered panels and travel harness
 for side in [-1,1]:
@@ -220,10 +227,20 @@ box(-.17,.007,.031,.067,.135,.13,'774038',-.13)
 box(-.177,.006,.045,.072,.149,.063,'ae5539',-.13)
 egg((-.216,.015,.037),(.008,.023,.023),gold,7,4)
 
+# Folded lapels and a raised kite shield between the shoulder blades.
+for x in (-1,1):
+    for y in (-1,1):
+        a,b,c,d=(.005,.148*y,.126),(.127*x,.113*y,.267),(.132*x,.109*y,.344),(.005,.147*y,.279)
+        m=(.067*x,.159*y,.255)
+        for t,ink0 in enumerate(['123657','236087','3298a3','174266']):
+            patch([[a,b,c,d][t],[b,c,d,a][t],m],ink0)
+        wire([a,b,c],[.006,.009,.003],gold,5)
+egg((0,-.165,.235),(.061,.026,.097),gold,4,2,False)
+egg((0,-.191,.235),(.042,.019,.072),ice,4,2,False)
 torso=finish('Jacket',(0,0,.964),hero)
 # The jaw, eyelids and hair are separate continuous curved surfaces
 satin='ffdeca42'
-body(0,0,[(-.19,.018,.018,0,.088),(-.176,.049,.05,0,.075),(-.144,.093,.106,0,.044),(-.11,.128,.139,0,.023),(-.073,.148,.154,0,.014),(-.034,.161,.161,0,.009),(.029,.17,.163),(.103,.158,.15),(.171,.118,.121),(.204,.017,.02)],satin,36)
+body(0,0,[(-.19,.018,.018,0,.088),(-.176,.049,.05,0,.075),(-.144,.093,.106,0,.044),(-.11,.128,.139,0,.023),(-.073,.148,.154,0,.014),(-.034,.161,.161,0,.009),(.029,.17,.163),(.103,.158,.15),(.171,.118,.121),(.204,.017,.02)],satin,22)
 for s in [-1,1]:
     egg((.157*s,.01,-.051),(.028,.026,.046),satin,12,8)
     egg((.161*s,.027,-.056),(.015,.011,.029),'ee998b',9,5)
@@ -261,9 +278,10 @@ wire([(-.01,.156,-.133),(.0,.157,-.134),(.012,.153,-.132)],[.0002,.0023,.0001],'
 patch([(-.005,.168,-.091),(0,.184,-.085),(.011,.164,-.08),(0,.168,-.094)],'ed997f')
 patch([(-.001,.168,-.071),(0,.184,-.085),(-.004,.169,-.091)],'fff7eb89')
 hair=['fff8f1','e9eeff','e1edff','c1ceec','92a4d5','7f83c2']
-egg((0,-.033,.053),(.19,.178,.188),hair[2],28,15)
-egg((0,-.094,-.02),(.174,.121,.189),hair[4],20,12)
+egg((0,-.033,.053),(.19,.178,.188),hair[2],15,9)
+egg((0,-.094,-.02),(.174,.121,.189),hair[4],12,8)
 def wave(points,widths,c,g,sub=12,flip=0,streak=False):
+    sub=max(5,round(sub*.61))
     a,b,d,e=map(V,points)
     prev=None
     for j in range(sub+1):
@@ -309,17 +327,20 @@ egg((-.166,.144,.072),(.013,.012,.019),ice,4,2,False)
 head=finish('Head',(0,0,.676),torso)
 head.scale=(.922,)*3
 
-# Long fluttering scarf and coat
-for j in range(2):
-    lines=[]
-    for i in range(12):
-        t=i/11; x=-.09-(.52 if j==0 else .2)*t+.051*sin(7*t)
-        y=-.12-(.87 if j==0 else .76)*t
-        z=.43-(.26 if j==0 else .53)*t+.07*sin(8*t+.44*j)
-        w=(.057 if j==0 else .04)*(1-.25*t)
-        lines.append([(x+w*u,y-u*.043,z+.025*u-(.091 if i==11 and abs(u)<.9 else 0)) for u in [-1,-.77,0,.77,1]])
-    loft(lines,[ember,red,'fa493b',gold],False,False,False)
-finish('Ribbon',(0,0,0),torso)
+# Articulated double scarf. Each panel pivots at the preceding embroidered seam.
+# The shared red and gold edge bands align at both ends.
+for end in [0,1]:
+    rows=[]
+    for j,y in enumerate([.072,-.213,-.67,-1.077]):
+        rows.append([(u,-1.425 if (end and j==3 and abs(u)>.45) else -.815 if end and j==3 else y,.075*(1-abs(u))+.025*u)
+                     for u in (-1,-.923,-.84,-.764,-.39,.031,.61,.794,.85,.951,1)])
+    loft(rows,['922242','ffc65a','b92339','ec3545','ed2838','de1739','fa4141','a61831','ffd780','bc2235'],False,False,False)
+    if end:
+        for sign in (-1,1):
+            patch([(0,-.198,.116*sign),(.418,-.472,.105*sign),(0,-.721,.116*sign),(-.418,-.472,.105*sign)],gold)
+            patch([(0,-.321,.122*sign),(.181,-.471,.115*sign),(0,-.622,.122*sign),(-.181,-.471,.115*sign)],'e8253e')
+    ob=finish('SilkEnd' if end else 'SilkLink',(-.129,-.228-.118*end,.432),torso)
+    ob.scale=(.081,.122,.083)
 for s in [-1,1]:
     rows=[]
     for k in range(6):
@@ -373,14 +394,21 @@ for s in [1,-1]:
     # fitted pauldron
     for j in range(3):
         z=.005-j*.037
-        body(.013*s,0,[(z-.022,.106-.003*j,.119-.004*j),(z+.026,.097-.002*j,.098-.002*j),(z+.061,.059,.073)],['fff3de','234971','185a76'][j],16)
-        body(.013*s,0,[(z-.023,.108-.003*j,.12-.004*j),(z-.012,.107-.003*j,.118-.004*j)],gold,16)
+        body(.013*s,0,[(z-.022,.106-.003*j,.119-.004*j),(z+.026,.097-.002*j,.098-.002*j),(z+.061,.059,.073)],['fff3de','234971','185a76'][j],8,False,pi/8)
+        body(.013*s,0,[(z-.023,.108-.003*j,.12-.004*j),(z-.012,.107-.003*j,.118-.004*j)],gold,8,False,pi/8)
     for j in [1,-1]:
         wire([(.119*s,0,-.071),(.084*s,.076*j,-.038),(.04*s,.111*j,-.064)],[.011,.008,.005],gold)
         patch([(.109*s,.012*j,.053),(.16*s,.026*j,.122),(.12*s,.037*j,-.019),(.09*s,0,-.024)],gold)
     egg((.118*s,0,-.031),(.016,.043,.053),gold,6,3,False)
     egg((.129*s,0,-.031),(.019,.028,.034),ice,4,2,False)
 
+    # A pair of angular overlapping shoulder plates.
+    for j in range(2):
+        a,b,c,d=(s*.067,-.061,.051-j*.051),(s*.159,-.114,.029-j*.048),(s*(.225-j*.033),.009,.095-j*.084),(s*.128,.111,.008-j*.049)
+        m=(.129*s,-.013,.105-j*.058)
+        for k,col0 in enumerate(['143358','21758b','4695ac','193658']):
+            patch([[a,b,c,d][k],[b,c,d,a][k],m],col0)
+        wire([a,b,c,d],[.007,.014,.006,.009],gold,5)
     arm=finish("Arm"+str(s),(.217*s,0,.361),torso);arm.rotation_euler[1]=-.13*s
     if s==1:
         body(0,0,[(-.295,.045,.043),(-.238,.057,.058),(-.088,.068,.066),(0,.061,.061),(.035,.048,.043)],navy)
@@ -902,7 +930,12 @@ for j in range(12):
     egg((x,-.431,z),(.077,.071,.077),flame,6,3)
     bar((x,-.556,z),(x*1.173,-.532,.142+1.173*(z-.142)),.092,'eaa848',5,.005)
 
-finish("Kitsura",(0,0,2.1),fox)
+for side in [-1,1]:
+    for j in range(3):
+        q=side*(1.008+j*.049); h=.454-j*.208
+        a,b,c,d=(q,.42,h),(q+side*.334,.346,h+.079),(side*(1.71+.066*j),.28,h+.553-j*.122),(q+side*.128,.38,h-.126)
+        patch([a,b,d],'ffe5b1');patch([b,c,d],'e7572c');wire([a,b,c],[.011,.036,.002],gold,5)
+finish("Kitsura" ,(0,0,2.1),fox)
 wire([(0,0,-.1),(0,-.46,.63),(-.226,-.677,1.379),(0,-.653,2.092),(.34,-.433,2.688)],[.22,.397,.471,.34,.184],['ce3137','bd3147','de4c38','fd5537'],8,True)
 wire([(.035,-.66,2.134),(.279,-.453,2.771),(.181,-.262,3.546)],[.37,.282,.005],['ff9950',glow,'ffc553'],8)
 finish("Tail",(0,-.67,1.556),fox)
@@ -957,6 +990,14 @@ for i in [-1,1]:
 egg((0,.908,1.158),(.155,.094,.242),'d79848',4,2,False)
 egg((0,.991,1.146),(.083,.064,.175),ghost,4,2,False)
 
+for side in [-1,1]:
+    for j in range(2):
+        x=side*(1.506+j*.229); h=.238-j*.176
+        a,b,c,d=(x,.51,h),(x+.174*side,.214,h+.83),(x+.457*side,.216,h+.56),(x+.331*side,.458,h-.038)
+        m=(x+.218*side,.516,h+.364)
+        for k,c0 in enumerate(['434183','8276cc','584da8','372d63']):
+            patch([[a,b,c,d][k],[b,c,d,a][k],m],c0)
+        wire([a,b,c,d],[.028,.018,.023,.042],gold,5)
 finish('Raiken',(0,0,2.543),knight)
 body(0,0,[(-.666,.354,.387),(-.273,.478,.459),(.26,.538,.539),(.667,.373,.385)],'382a6e',8,False)
 for z in [-.598,.285,.431]:tor((0,0,z),.495,.069,gold,8)
@@ -971,7 +1012,13 @@ for i in [-1,1]:
     wire([(i*.404,0,-.051),(i*.677,0,.092),(i*.83,.067,.282)],[.119,.162,.003],red)
     egg((i*.162,0,-.45),(.113,.14,.121),red,6,4)
 tor((0,0,-.213),.422,.043,gold,14)
-finish("Imp",(5,15,1))
+for side in [-1,1]:
+    def sidePt(x,y,z):return(side*x,y,z)
+    a,b,c,d=sidePt(.018,.389,.136),sidePt(.262,.36,.226),sidePt(.441,.137,.263),sidePt(.272,.322,.107)
+    patch([a,b,d],'665a9f');patch([b,c,d],'a682e2');wire([a,b,c],[.006,.025,.002],gold,4)
+    patch([sidePt(.031,.379,-.095),sidePt(.349,.298,-.083),sidePt(.17,.315,-.333)],'7061b3')
+egg((0,.388,.177),(.061,.036,.088),ghost,4,2,False)
+finish("Imp" ,(5,15,1))
 group("06  •  VFX")
 shard(0,0,-.43,.34,.94,'fffffffa')
 finish("Spark",(-12,21,0))
@@ -988,6 +1035,9 @@ for i in range(33):
     lines.append([((1-k*r)*sin(a),(1-k*r)*cos(a),.089*k) for k in [0,.025,.096,.239]])
 loft(lines,['fffffffe','bbffffed','69ebffc1'],False,False,False)
 finish('Slash',(-23,21,0))
+# One triangle is transformed onto each half strip swept by the real blade.
+patch([(0,0,0),(1,0,0),(0,1,0)],'fffffffe')
+finish('Wake',(-22,22,0))
 bar((0,0,-.1),(0,0,0),1,'fffffffa',48)
 finish('Disk',(-26,21,0))
 egg((0,0,0),1,'ffffffee',10,6)
@@ -1134,9 +1184,9 @@ finish('Reed',(11,-8,0))
 group('12  •  Уголёк  /  Дух кузницы')
 coal='191a35'; coal2='282745';coal3='35395b'
 # Silhouette of a seated cat, paws, chest ruff, curved tail
-body(0,0,[(.023,.102,.127),(.083,.167,.177,0,-.013),(.152,.163,.187,0,-.023),(.244,.135,.133,0,.011),(.313,.115,.107,0,.041),(.37,.081,.072,0,.04)],coal,18)
+body(0,0,[(.023,.102,.127),(.083,.167,.177,0,-.013),(.152,.163,.187,0,-.023),(.244,.135,.133,0,.011),(.313,.115,.107,0,.041),(.37,.081,.072,0,.04)],coal,10,False,pi/10)
 for sign in [-1,1]:
-    egg((.118*sign,-.05,.116),(.081,.128,.112),coal2,12,7)
+    egg((.118*sign,-.05,.116),(.081,.128,.112),coal2,8,5)
     body(.069*sign,.122,[(.023,.04,.056),(.168,.046,.048),(.256,.054,.049,0,-.041)],coal2,10)
     egg((.069*sign,.156,.037),(.049,.067,.041),coal3)
     egg((.132*sign,.063,.048),(.044,.075,.05),coal2)
@@ -1146,7 +1196,7 @@ tor((0,.041,.311),.129,.017,'d42b48',20)
 egg((0,.182,.284),.032,gold,9,6)
 tor((0,.21,.286),.021,.003,brass,12,True)
 finish('Kuro',(4,1,0))
-egg((0,0,0),(.18,.146,.148),coal2,24,12)
+egg((0,0,0),(.18,.146,.148),coal2,12,8,False)
 for sign in [-1,1]:
     body(sign*.113,0,[(.035,.069,.083),(.083,.081,.068),(.211,.008,.008,.044*sign,.022)],coal,10)
     patch([(sign*.064,.077,.089),(sign*.17,.061,.071),(sign*.153,.056,.177)],'e99a99')
@@ -1160,6 +1210,11 @@ for sign in [-1,1]:
     wire([(0,.149,-.041),(.019*sign,.15,-.052),(.033*sign,.147,-.046)],.00256,'f9d1c7',5)
 egg((0,.145,-.028),(.016,.01,.012),'fc9c96',6,3)
 for i in [-1,0,1]:wire([(.042*i,.079,.12),(.04*i,.122,.079),(.036*i,.132,.066)],[.01,.009,.001],coal3,5)
+# Two tufts and a copper crescent above the brow.
+for s in (-1,1):
+    for k in (0,1):
+        bar((s*.128,.044,-.038-.035*k),(s*(.226-.021*k),.094,-.046-.047*k),.038-.007*k,coal3,4,.002)
+    patch([(0,.146,.034),(s*.021,.136,.075),(0,.121,.112)],'f3b968')
 finish('KuroHead',(4,1.052,.439))
 p=[(0,0,0),(-.096,-.085,-.021),(-.19,-.091,.028),(-.268,-.09,.176),(-.245,-.063,.311),(-.192,-.043,.327)]
 wire(p,[.029,.041,.041,.04,.034,.027],coal,10,True)

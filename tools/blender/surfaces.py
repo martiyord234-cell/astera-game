@@ -2,6 +2,7 @@ def surfaceKind(n,c):
     c=c[:6]
     if c in ('f6c268','eaa848','ffcd68','d79848','e5a450','ffd594','ffcb77','bc763c','e5f1fc','a9a9bb','b98143','a57a48','dca657','e9bd7a','464158','b79664'):return 3
     if n in ('Dawnglass','Maple','Dawnstar','Tide','Gauntlet','Raiken','LuckyCharm'):return 3
+    if n in ('SilkLink','SilkEnd') and c not in ('ffc65a','ffd780'):return 4
     if n in ('Jacket','Coat','Thigh','Arm1','Arm-1','Glove','Boot','Ribbon'):
         if c in ('74f4ff','ffcead','1ac5de'):return 10
         if n in ('Boot','Glove') or c in ('a75e37','442541','774038','ae5539'):return 7

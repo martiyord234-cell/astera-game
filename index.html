@@ -232,6 +232,12 @@ h1{font-size:22.3vw}
 #content .checkout button{font-size:.89em;padding:12px;flex:1}
 #content .checkout .ok{flex:1;color:#92fae0;display:flex;justify-content:center;align-items:center;font-size:.9em;text-align:center;gap:8px;border:1px solid #6cc5ce56;background:#25525455;border-radius:5px}
 #content .note{font-size:.78em;color:#bfdaeb;margin:12px 0 0;text-align:center}
+.lookPanel{padding:9px 13px 6px;margin:12px 0;border:1px solid #ffdc9045;background:#0e223c80;border-radius:12px;color:#ffefcd}
+.lookPanel>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lookPanel input{min-width:0;flex:1;accent-color:#ffdc96;min-height:34px;margin:0;touch-action:pan-y}
+.lookPanel output{color:var(--yellow);font-variant-numeric:tabular-nums}
+#content .lookReset{display:block;color:#ffdc9c;font-size:.86em;padding:8px 10px;border:1px solid #ffdc9052;border-radius:15px;min-height:32px}
+@media (max-width:460px),(max-height:460px){.lookPanel{font-size:13px;margin:6px 0;padding:7px 10px 4px}}
 .soundrow{display:grid;grid-template-columns:7em minmax(85px,1fr) 3.2em;align-items:center;gap:8px;margin:9px 0;color:#e4eefa}
 .soundrow input{accent-color:#ffdc96;width:100%;min-height:28px;margin:0}
 #content .soundrow input{touch-action:pan-y}

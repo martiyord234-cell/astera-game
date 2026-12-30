@@ -45,7 +45,8 @@ with tempfile.TemporaryDirectory(dir=root) as temp:
     if args.check:
         bake(c,'AsteraStory.blend','checkstory')
         shutil.copy(c/'blender-check.png',dst)
+        shutil.copy(c/'sword-check.png',dst)
     shutil.copy(c/'AsteraStory.blend',dst/'Astera.blend')
-    for f in ['assets.json','timeline.json','facades.json']:shutil.copy(c/f,dst)
+    for f in ['assets.json','timeline.json','facades.json','sword.json']:shutil.copy(c/f,dst)
     shutil.copy(d/'maps.bin',dst)
 print('Generated',dst/'Astera.blend')

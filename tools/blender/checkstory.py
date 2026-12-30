@@ -1,7 +1,7 @@
 import os,bpy
 print('version',bpy.app.version_string,'scenes',[(s.name,len(s.objects)) for s in bpy.data.scenes])
 s=bpy.data.scenes[0]
-assert len(bpy.data.scenes)==4 and len(s.objects)>10000 and s.frame_end==144
+assert len(bpy.data.scenes)==5 and len(s.objects)>10000 and s.frame_end==144
 assert all(x in bpy.data.meshes for x in ['Dawnglass','Maple','Dawnstar','Tide','Forge','Cart','Azalea','Paving'])
 assert len([i for i in bpy.data.images if i.packed_file])==30
 assert all(l.use_shadow for l in bpy.data.lights)
@@ -15,10 +15,28 @@ for g in [g for g in bpy.data.node_groups if g.name.startswith('PBR')]:
  assert all(any(e.type==t for e in g.nodes) for t in ['AMBIENT_OCCLUSION','TEX_NOISE','NORMAL_MAP'])
 print('Packed textures, active PBR shaders, UV layers and real shadows verified')
 import json
-sc=bpy.data.scenes[-1]
+sc=bpy.data.scenes[3]
 assert sc.frame_end==2257 and sc.render.fps==24 and len(sc.timeline_markers)==29 and sc.camera
 assert len(bpy.data.collections['08   Ханами   •   Shape Grammar'].children)==13
-assert bpy.context.window.scene==sc
+combo=json.load(open('sword.json'))
+fight=bpy.data.scenes[4]
+assert bpy.context.window.scene==fight
+assert fight.render.fps==48 and fight.frame_end==192 and len(fight.timeline_markers)==3
+assert sorted(m.frame for m in fight.timeline_markers)==combo['markers']
+assert sum(o.name.startswith('Комбо • Silk') for o in fight.objects)==18
+for n in [1,*combo['markers'],192]:
+    fight.frame_set(n)
+    fr,eye,target,fov,nodes,right,up=combo['frames'][n-1]
+    assert sum(abs(fight.camera.location[t]-eye[t]) for t in range(3))<.001
+    for part,data in nodes.items():
+        ob=fight.objects['Комбо • '+part]
+        assert ob.data.name==data[0]
+        assert max(abs(ob.matrix_world[i][k]-data[1+4*k+i]) for i in range(4) for k in range(4))<.0001,part
+print('Sword timing, camera, stance, 18 scarf pieces and all three hits verified')
+fight.frame_set(combo['markers'][1]+2)
+fight.render.resolution_percentage=32;fight.cycles.samples=2
+fight.render.filepath=os.path.abspath('sword-check.png')
+bpy.ops.render.render(write_still=True,scene=fight.name)
 bpy.context.window.scene=sc
 offset=0
 for i,ch in enumerate(json.load(open('timeline.json'))):

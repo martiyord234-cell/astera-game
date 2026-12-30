@@ -5,7 +5,7 @@ const titles=['Огонёк у ворот','Тёплый очаг','Тени з�
 const bossName=['','Кицура','Райкэн'],bossTitle=['','Дух семи огней','Хранитель грома'];
 let S={met:false,scenes:0,dish:0,cooked:0,kills:0,boss:[false,false],done:false,coins:0,xp:0,inventory:[1,0,0,0,0,0],visited:[],opened:[],checkpoint:-1,elapsed:0,side:false,forest:false,owned:[0],weapon:0},saveKey='astera.progress.v2',saved=null,canSave=true;
 const level=()=>min(15,1+floor(S.xp/90)),maxHP=()=>100+(level()-1)*8;
-let held={},joy={x:0,y:0,id:null},rotating=null,heldAtk=false,walk=false,rollA=0,lastHit=0,enRoute=null,aimAt=null,choice=null,saveAt=0,picked=null,tipTime=0;
+let held={},joy={x:0,y:0,id:null},rotating=null,heldAtk=false,walk=false,rollA=0,lastHit=-5,queuedStrike=false,stagger=0,enRoute=null,aimAt=null,choice=null,saveAt=0,picked=null,tipTime=0;
 // Damage values are the three hits in an uninterrupted attack chain before buffs.
 const blades=[
  {name:'Первый луч',mesh:'Dawnglass',rank:'Дорожный меч',cost:0,dmg:[15,17,26],magic:44,shade:'#b8e4ff',trail:[.62,.89,1],perk:'Лёгкий клинок Каэля. Удерживай удар, чтобы выполнить серию из трёх атак.'},
@@ -28,7 +28,7 @@ function purchase(i){
     if(S.coins<b.cost)return false;
     S.coins-=b.cost;S.owned.push(i)
  }
- S.weapon=i;P.swing=0;lastHit=-5;P.chain=0;
+ S.weapon=i;P.swing=0;lastHit=-5;queuedStrike=false;stagger=0;P.chain=0;
  save();flash(P.x,P.y,P.z+.47,b.trail,28,2.1);sfx(fresh?'level':'item');
  receipt=fresh?'Куплен и экипирован':'Экипирован';openPanel('forge');return true
 }
@@ -174,7 +174,7 @@ function loadGame(){
  walk=saved.walk;$('walk').classList.toggle('active',walk);
  plants.forEach((v,i)=>v.back=max(0,saved.taken[i]||0));
  chests.forEach(v=>v.open=S.opened.includes(v.id));
- inBoss=null;ghosts=[];fx=[];targets=[];shake=0;lastHit=-5;receipt=null;choice=null;aimAt=null;
+ inBoss=null;ghosts=[];fx=[];targets=[];shake=0;lastHit=-5;queuedStrike=false;stagger=0;receipt=null;choice=null;aimAt=null;
  mobs.forEach((e,i)=>{
     const row=saved.foes?.[i],b=e.type;
     e.echo=!!(b&&S.done&&S.boss[b-1]&&row?.[6]&&row[0]>0);
@@ -290,11 +290,18 @@ function hitEnemy(e,dmg,skill=false){
     save()
  }
 }
-function attack(){
- if(paused||P.rolling>0||P.swing>0||P.swim||mode!=='play')return;
+function attack(linked=false){
+ if(paused||P.rolling>0||P.swim||mode!=='play')return;
+ if(P.swing>0){
+    if(P.swing<.165)queuedStrike=true;
+    return
+ }
+ queuedStrike=false;
  let target=nearest(mobs,e=>e.hp>0&&dist(P,e)<(e.type?4.7:3.27));
  if(target)P.a=atan2(P.x-target.x,target.y-P.y);
- P.chain=lastHit>0&&time-lastHit<.93?(P.chain+1)%3:0;P.swing=.41;lastHit=time;sfx('swing');
+ P.chain=time-lastHit<.93?(P.chain+1)%3:0;
+ P.linked=linked===true&&P.chain!==0;P.follow=false;
+ P.swing=cuts[P.chain].duration;lastHit=time;
 }
 function impact(){
  let landed=false;
@@ -306,6 +313,10 @@ function impact(){
        hitEnemy(e,blade().dmg[P.chain]+(P.chain===2&&S.weapon===1?12:0));
        if(P.chain===2&&S.weapon===1)flash(e.x,e.y,e.z+.49,blade().trail,20,1.15)
     }
+ }
+ if(landed){
+    stagger=P.chain===2?.059:.031;
+    sfx(P.chain===2?'slam':'hit')
  }
  if(landed&&P.chain===2){
     if(S.weapon===2){
@@ -332,13 +343,14 @@ function moveVector(){
 }
 function roll(){
  if(paused||P.rollCd>0||P.air>.07||P.swim||mode!=='play'||P.energy<24)return;
- P.energy-=24;P.rolling=.56;P.rollCd=.764;P.ifr=.493;P.swing=0;rollA=moveVector().a;P.a=rollA;sfx('wind')
+ P.energy-=24;P.rolling=.56;P.rollCd=.764;P.ifr=.493;P.swing=0;queuedStrike=false;stagger=0;rollA=moveVector().a;P.a=rollA;sfx('wind')
 }
 function jump(){
  if(paused||P.air>0||P.vz>0||P.rolling>0||P.swim||mode!=='play')return;
  P.vz=6.9;sfx('wind')
 }
 function stepPlayer(dt){
+ const prevFacing=P.a;
  let v=moveVector(),m=v.l,ang=v.a;
  let speed=m*(P.swim?3.14:walk||held.ShiftLeft||held.ShiftRight?2.16:5.82);
  if(P.swing>0)speed*=.47;
@@ -367,9 +379,24 @@ function stepPlayer(dt){
  P.swim=h<.09&&P.air<=0;
  if(P.swim&&frame%13===0)flash(x,y,P.z,[.69,.98,1],0,.956);
  if(P.rolling<=0)P.energy=min(100,P.energy+dt*21);
- if(P.swing>.251&&P.swing-dt<=.251)impact();
+ const turnRate=atan2(sin(P.a-prevFacing),cos(P.a-prevFacing))/max(.0001,dt);
+ P.weft=mix(P.weft,clamp(turnRate*.157,-1,1),1-Math.exp(-dt*7.9));
+ if(P.swim){P.swing=0;queuedStrike=false}
+ if(P.swing>0){
+    const c=cuts[P.chain],strikeAt=c.duration*(1-c.hit),whooshAt=strikeAt+.083;
+    // A held or buffered continuation commits only in the last third of a cut.
+    if(P.chain!==2&&P.swing>c.duration*.334&&P.swing-dt<=c.duration*.334&&(queuedStrike||heldAtk||held.KeyJ)){
+       P.follow=true;queuedStrike=true
+    }
+    if(P.swing>whooshAt&&P.swing-dt<=whooshAt)sfx('swing');
+    if(P.swing>strikeAt&&P.swing-dt<=strikeAt)impact()
+ }
  for(let k of ['rolling','swing','rollCd','skill','cool','blink','ifr','buff','shield'])P[k]=max(0,P[k]-dt);
- if(heldAtk||held.KeyJ)attack()
+ if(!P.swing){
+    const chain=queuedStrike&&P.follow;
+    P.follow=P.linked=false;
+    if(queuedStrike||heldAtk||held.KeyJ)attack(chain)
+ }
 }
 function strike(e){
  const b=e.type,phase=e.phase;
@@ -521,16 +548,18 @@ function travel(i,respawn=false){
  let a=i<0?home:altars[i];
  if(!respawn&&(inBoss||!S.visited.includes(i))){toast('Маяк недоступен');return}
  P.x=a.x+(i>=0?1.51:0);P.y=a.y;P.z=surface(P.x,P.y);
- P.hp=maxHP();P.energy=100;P.air=P.swing=P.rolling=P.vz=P.blink=P.skill=0;P.ifr=2;
+ queuedStrike=false;stagger=0;lastHit=-5;P.weft=0;P.hp=maxHP();P.energy=100;P.air=P.swing=P.rolling=P.vz=P.blink=P.skill=0;P.ifr=2;
  P.a=yaw=0;pitch=.21;S.checkpoint=i;inBoss=null;enRoute=null;
  for(let e of mobs)if(e.hp>0){if(e.echo){e.echo=false;e.hp=0;e.zones=[]}else resetEnemy(e)}
  closePanel();flash(P.x,P.y,P.z,[.31,1,1],43,4);save()
 }
 function update(dt){
  if(screening)return;
+ // A brief shared hold on impact. The combat clock and the hero pause together.
+ if(stagger>0){stagger=max(0,stagger-dt);return}
  S.elapsed+=dt;
  for(let p of plants)if(p.back>0)p.back-=dt;
- if(held.KeyQ)yaw+=dt*2.35;if(held.KeyE)yaw-=dt*2.35;
+ if(held.KeyQ)yaw+=dt*2.35*lookSensitivity;if(held.KeyE)yaw-=dt*2.35*lookSensitivity;
  stepPlayer(dt);if(screening)return;foes(dt);if(screening)return;actions();
  if(enRoute&&enRoute!==kuro&&enRoute!==charm&&dist(P,enRoute)<3){enRoute=null;toast('Ты у цели')}
  if(S.elapsed-saveAt>5.05)save();

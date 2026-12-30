@@ -283,6 +283,11 @@ void main(){
        float spec=pow(max(0.,dot(normalize(v+sun),n)),16.);
        rgb+=vec3(.38,.244,.117)*spec;
     }
+ }else if(kind==10){
+    float band=mix(.705,1.025,smoothstep(.15,.24,dp)*sh);
+    vec3 anime=c*vec3(band,band,band+.047)*mix(.44,1.,occ);
+    rgb=mix(rgb,anime,.46)+vec3(.113,.143,.179)*rim*occ;
+    rgb*=.86+.14*smoothstep(.005,.235,abs(dot(n,v)));
  }else if(kind==8){
     float spec=pow(max(0.,abs(dot(normalize(v+sun),n))),14.);
     float streak=smoothstep(.923,1.,sin(pos.z*13.+pos.x*2.33+tm*3.11));
@@ -398,15 +403,20 @@ if(!inlineMaps.startsWith('_')){
 }
 
 function decode(source){
- for(let [name,[f,a,i,details]] of Object.entries(source)){
-    let buf=base64toBytes(a),v=new DataView(buf.buffer),extra=base64toBytes(details),data=new Float32Array(buf.length/13*12);
-    for(let k=0,t=0;k<buf.length;k+=13){
+ for(let [name,[f,a,i,details,palette]] of Object.entries(source)){
+    const buf=base64toBytes(a),v=new DataView(buf.buffer),extra=base64toBytes(details);
+    // Packed HTML uses a mesh-local palette. Source models store literal RGBA.
+    const colors=palette?base64toBytes(palette):buf,stride=palette?9:13;
+    const data=new Float32Array(buf.length/stride*12);
+    for(let k=0,t=0,z=0;k<buf.length;k+=stride,z+=2){
         for(let l=0;l<3;l++)data[t++]=v.getInt16(k+2*l,true)*f;
         for(let l=0;l<3;l++)data[t++]=v.getInt8(k+6+l)/127;
-        for(let l=0;l<4;l++)data[t++]=buf[k+9+l]/255;
-        let z=2*(k/13);data[t++]=extra[z]/255;data[t++]=extra[z+1];
+        const p=palette?5*extra[z+1]:k+9;
+        for(let l=0;l<4;l++)data[t++]=colors[p+l]/255;
+        data[t++]=extra[z]/255;
+        data[t++]=palette?colors[p+4]:extra[z+1];
     }
-    let kind=name==="SoftGlow"?9:['Grass','Daisy','Iris','Reed'].includes(name)?1:['Ribbon','Coat'].includes(name)?2:['Disk','Spark','Ring','Sphere','Slash','Fire','Petal'].includes(name)?5:/^Bloom|^Grove/.test(name)?6:/Head|Arm|Jacket|Glove|Boot|Thigh/.test(name)?7:/Dawn|Tide|Maple/.test(name)?8:name==='Grass'?1:0;
+    let kind=name==="SoftGlow"?9:/^(LumaFace|LumaCoat|Wing|Corona|Kuro|Kitsura|Tail|Gauntlet|Raiken|Imp|Silk)/.test(name)?10:['Grass','Daisy','Iris','Reed'].includes(name)?1:name==='Coat'?2:['Disk','Spark','Ring','Sphere','Slash','Wake','Fire','Petal'].includes(name)?5:/^Bloom|^Grove/.test(name)?6:/Head|Arm|Jacket|Glove|Boot|Thigh/.test(name)?7:/Dawn|Tide|Maple/.test(name)?8:name==='Grass'?1:0;
     mesh(name,data,new Uint16Array(base64toBytes(i).buffer),kind,kind===5||kind===9,kind!==9&&kind!==5&&name!=='Floret'&&name!=='Pebble')
  }
 }

@@ -118,8 +118,45 @@ for i,take in enumerate(takes):
     offset=fr
     for k in current:hide(items[k],offset+1)
     print(desc,fr,len(items),flush=True)
+# The separate sword study shares the island geometry and the character meshes.
+combat=bpy.data.scenes.new('05   •   Три удара')
+combo=json.load(open('sword.json'))
+combat.world=stage.world
+combat.render.fps=combo['fps'];combat.frame_end=len(combo['frames'])
+combat.render.resolution_x=1920;combat.render.resolution_y=1080;combat.render.resolution_percentage=100
+combat.render.engine='CYCLES';combat.cycles.samples=16;combat.cycles.max_bounces=4;combat.cycles.use_denoising=True
+combat.view_settings.view_transform='Khronos PBR Neutral';combat.view_settings.exposure=.22
+combat.render.image_settings.file_format='PNG';combat.render.filepath='//frames/kael_'
+for c in stage.collection.children:
+    if c==scenery or c in list(base.collection.children):combat.collection.children.link(c)
+rig=folder('Каэль   •   Три удара',combat.collection)
+cam=make('Камера • Три удара',camera.data.copy(),rig)
+cam.data.animation_data_clear()
+cam.rotation_mode='QUATERNION'
+combat.camera=cam
+bpy.context.window.scene=combat
+for label,frame in zip(['I   •   Наискось','II   •   Снизу вверх','III   •   Сверху вниз'],combo['markers']):
+    combat.timeline_markers.new(label,frame=frame)
+fighters={};rotations={};previous=None
+for fr,eye,target,fov,nodes,right,up in combo['frames']:
+    q=Matrix((right,up,(V(eye)-V(target)).normalized())).transposed().to_quaternion()
+    previous=pose(cam,fr,V(eye),q,None,previous)
+    cam.data.lens=12/fov
+    for part,data in nodes.items():
+        if part not in fighters:
+            obj=make('Комбо • '+part,bpy.data.meshes[data[0]],rig)
+            obj.rotation_mode='QUATERNION'
+            fighters[part]=obj
+        p,r,s=mat4(data[1:17]).decompose()
+        rotations[part]=pose(fighters[part],fr,p,r,s,rotations.get(part))
+    assert set(fighters)==set(nodes)
+note('01   •   Каэль   /   Три удара','''Сцена 05. На пробел запускается замедленная серия с мечом «Звезда рассвета».
+Скорость 60% от игровой. Три маркера отмечают касание цели.
+Комбо • Dawnstar0 — клинок. Обе ленты шарфа состоят из восьми секций SilkLink и кончика SilkEnd.
+Световой след и искры дорисовывает игровой движок.
+Для просмотра сюжетных эпизодов открой сцену 04.''')
 # Linear interpolation through sampled poses, including the frame on either side of a camera cut.
-for ob in [camera,camera.data,*[o for group in stage.collection.children if group.name[2:5]==' • ' for o in group.objects]]:
+for ob in [cam,*fighters.values(),camera,camera.data,*[o for group in stage.collection.children if group.name[2:5]==' • ' for o in group.objects]]:
     if not ob.animation_data or not ob.animation_data.action:continue
     action=ob.animation_data.action
     for layer in action.layers:
@@ -131,10 +168,11 @@ for ob in [camera,camera.data,*[o for group in stage.collection.children if grou
                     curve.update()
 note('00   •   Девять историй   /   Реплики и кадры','\n'.join(notes))
 stage.frame_set(39)
+combat.frame_set(1)
 for screen in bpy.data.screens:
     for area in screen.areas:
         if area.type=='VIEW_3D':
-            v=area.spaces.active;v.camera=camera;v.overlay.show_overlays=False;v.clip_end=420
+            v=area.spaces.active;v.camera=cam;v.overlay.show_overlays=False;v.clip_end=420
             v.shading.type='SOLID';v.shading.color_type='VERTEX';v.shading.light='STUDIO'
-            v.region_3d.view_rotation=camera.rotation_quaternion;v.region_3d.view_perspective='CAMERA';v.region_3d.view_camera_zoom=8
+            v.region_3d.view_rotation=cam.rotation_quaternion;v.region_3d.view_perspective='CAMERA';v.region_3d.view_camera_zoom=8
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'AsteraStory.blend'),compress=True)

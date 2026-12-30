@@ -35,8 +35,8 @@ exec(bell[one:two]);finish('Bronze',(-5,31,0))
 exec(bell[two:]);finish('Clapper',(-5,31,0))
 # Luma, the small spirit of Hanami. Lacquered forehead crest, feathery wings and a silk collar.
 frost='fffaedb0';mint='60e4e6a8';aqua='1493bb83';shade='173665';yellow='ffcb6193'
-body(0,0,[(-.33,.038,.041),(-.26,.144,.139),(-.11,.185,.163),(.034,.12,.117)],aqua,24)
-egg((0,.062,-.158),(.121,.126,.159),frost,21,10)
+body(0,0,[(-.33,.038,.041),(-.26,.144,.139),(-.11,.185,.163),(.034,.12,.117)],aqua,10,False)
+egg((0,.062,-.158),(.121,.126,.159),frost,11,7,False)
 for s in (-1,1):
     egg((.104*s,.055,-.294),(.066,.085,.057),frost,12,6)
     egg((.151*s,.068,-.143),(.065,.067,.095),mint,12,8)
@@ -44,9 +44,15 @@ for s in (-1,1):
 tor((0,0,-.045),.187,.037,'d63757',28)
 egg((0,.203,-.069),(.044,.022,.062),yellow,4,2,False)
 egg((0,.218,-.079),(.02,.016,.028),ice,4,2,False)
+for s in (-1,1):
+    for i in range(3):
+        a=.31+i*1.04
+        def tunic(a,r,z):return (s*r*sin(a),r*cos(a),z)
+        patch([tunic(a-.29,.155,-.074),tunic(a,.224,-.268),tunic(a+.29,.155,-.074)],'0d6ba1')
+        wire([tunic(a-.29,.155,-.074),tunic(a,.224,-.268),tunic(a+.29,.155,-.074)],[.005,.013,.005],gold,4)
 finish('LumaCoat',(-2,31,1.43))
-egg((0,0,.117),(.302,.258,.248),mint,32,16)
-egg((0,.057,.091),(.284,.239,.207),frost,28,16)
+egg((0,0,.117),(.302,.258,.248),mint,15,9,False)
+egg((0,.057,.091),(.284,.239,.207),frost,16,10,False)
 for s in (-1,1):
     body(s*.156,-.02,[(.218,.126,.091),(.319,.105,.068,.058*s,0),(.46,.057,.047,.13*s,-.011),(.555,.005,.006,.136*s,.032)],aqua,12)
     patch([(s*.153,.062,.301),(s*.261,.061,.302),(s*.292,.025,.5)],'ffe093d9')
@@ -61,11 +67,16 @@ for s in (-1,1):
 egg((0,.264,.245),(.05,.022,.074),yellow,4,2,False)
 egg((0,.281,.245),(.031,.01,.049),'16c2e4d7',4,2,False)
 egg((0,.295,.07),(.015,.009,.009),shade,8,4)
+for s in (-1,1):
+    for j in [0,1]:
+        a,b,c=(.222*s,.109,.114-.051*j),((.398-j*.042)*s,.05,.138-.137*j),(.284*s,.089,.059-.056*j)
+        patch([a,b,c],frost if j==0 else aqua)
+        patch([a,b,(.281*s,.159,.124-.067*j)],mint)
 finish('LumaFace',(-2,31,1.43))
 for j in range(3):
     a=.56-.42*j;rr=.453-j*.061
     p=V((0,0,0));q=V((cos(a)*rr,-.05,sin(a)*rr))
-    wire([p,q*.41+V((0,0,.035)),q*.81+V((0,0,.064)),q],[.023,.071,.051,.003],[aqua,mint,frost,frost,yellow,mint],8,True)
+    wire([p,q*.41+V((0,0,.035)),q*.81+V((0,0,.064)),q],[.023,.071,.051,.003],[aqua,mint,frost,frost,yellow,mint],6,False)
 finish('Wing',(-1.83,31,1.33))
 tor((0,0,0),.21,.012,yellow,38)
 for j in range(4):
